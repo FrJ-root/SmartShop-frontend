@@ -17,6 +17,12 @@ import AboutPage from '../pages/public/AboutPage';
 import ContactPage from '../pages/public/ContactPage';
 import PublicProductListPage from '../pages/public/PublicProductListPage';
 import ProfilePage from '../pages/admin/ProfilePage';
+import AdminProductListPage from '../pages/admin/products/AdminProductListPage';
+import ProductFormPage from '../pages/admin/products/ProductFormPage';
+import AdminOrderListPage from '../pages/admin/orders/AdminOrderListPage';
+import OrderDetailsPage from '../pages/admin/orders/OrderDetailsPage';
+import AdminClientListPage from '../pages/admin/clients/AdminClientListPage';
+import ClientDetailsPage from '../pages/admin/clients/ClientDetailsPage';
 
 export default function AppRouter() {
     return (
@@ -31,11 +37,9 @@ export default function AppRouter() {
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/contact" element={<ContactPage />} />
                             <Route path="/public/products" element={<PublicProductListPage />} />
+                            <Route path="/login" element={<LoginPage />} />
+                            <Route path="/register" element={<RegisterPage />} />
                         </Route>
-
-                        {/* Auth Routes (Standalone) */}
-                        <Route path="/login" element={<LoginPage />} />
-                        <Route path="/register" element={<RegisterPage />} />
 
                         {/* Protected Admin Routes with Sidebar */}
                         <Route element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
@@ -51,18 +55,22 @@ export default function AppRouter() {
                             {/* Admin-only Routes */}
                             <Route path="/products" element={
                                 <ProtectedRoute adminOnly>
-                                    <div style={{ padding: '2rem' }}>
-                                        <h1>Inventory Management</h1>
-                                        <p>Admin product management coming soon.</p>
-                                    </div>
+                                    <AdminProductListPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/products/new" element={
+                                <ProtectedRoute adminOnly>
+                                    <ProductFormPage />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/products/:id/edit" element={
+                                <ProtectedRoute adminOnly>
+                                    <ProductFormPage />
                                 </ProtectedRoute>
                             } />
                             <Route path="/clients" element={
                                 <ProtectedRoute adminOnly>
-                                    <div style={{ padding: '2rem' }}>
-                                        <h1>Client Management</h1>
-                                        <p>Admin client management coming soon.</p>
-                                    </div>
+                                    <AdminClientListPage />
                                 </ProtectedRoute>
                             } />
                         </Route>

@@ -1,6 +1,16 @@
 import api from './api';
 
 export const clientService = {
+    getCount: async () => {
+        const response = await api.get('/clients/count');
+        return response.data;
+    },
+
+    getAll: async () => {
+        const response = await api.get('/clients');
+        return response.data;
+    },
+
     create: async (data) => {
         const response = await api.post('/clients', data);
         return response.data;

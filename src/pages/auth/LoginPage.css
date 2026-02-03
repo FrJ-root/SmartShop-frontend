@@ -1,5 +1,6 @@
 .auth-page {
-    min-height: 100vh;
+    min-height: calc(100vh - 80px);
+    /* Account for navbar height */
     display: flex;
     align-items: center;
     justify-content: center;

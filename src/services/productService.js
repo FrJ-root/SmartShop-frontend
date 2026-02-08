@@ -1,23 +1,30 @@
 import api from './api';
 
 export const productService = {
-  getAll: (page = 0, size = 10, search = '') => {
-    return api.get(`/products?page=${page}&size=${size}&search=${search}`);
+  getAll: async (page = 0, size = 10, search = '') => {
+    const response = await api.get(`/products?page=${page}&size=${size}&search=${search}`);
+    return response.data;
   },
 
-  getById: (id) => {
-    return api.get(`/products/${id}`);
+  getById: async (id) => {
+    const response = await api.get(`/products/${id}`);
+    return response.data;
   },
 
-  create: (data) => {
-    return api.post('/products', data);
+  create: async (data) => {
+    const response = await api.post('/products', data);
+    return response.data;
   },
 
-  update: (id, data) => {
-    return api.put(`/products/${id}`, data);
+  update: async (id, data) => {
+    const response = await api.put(`/products/${id}`, data);
+    return response.data;
   },
 
-  delete: (id) => {
-    return api.delete(`/products/${id}`);
+  delete: async (id) => {
+    const response = await api.delete(`/products/${id}`);
+    return response.data;
   }
 };
+
+export default productService;

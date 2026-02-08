@@ -35,7 +35,7 @@ export default function AdminOrderListPage() {
         try {
             setLoading(true);
             const response = await orderService.getAll();
-            const sortedOrders = sortOrders(response.data);
+            const sortedOrders = sortOrders(response);
             setOrders(sortedOrders);
             setFilteredOrders(sortedOrders);
         } catch (err) {
@@ -43,6 +43,26 @@ export default function AdminOrderListPage() {
             setError('Failed to load orders. Please try again.');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleStatusUpdate = async (id, newStatus) => {
+        const order = orders.find(o => o.id === id);
+        if (order.status === newStatus) return;
+
+        if (newStatus === 'CONFIRMED' && order.amountRemaining > 0) {
+            alert("Order must be fully paid to confirm.");
+            return;
+        }
+
+        if (!window.confirm(`Are you sure you want to change order #${id} status to ${newStatus}?`)) return;
+
+        try {
+            await orderService.updateStatus(id, newStatus);
+            await loadOrders(); // Refresh the list
+        } catch (err) {
+            console.error('Failed to update status', err);
+            alert(err.response?.data?.message || 'Failed to update status.');
         }
     };
 
@@ -108,6 +128,7 @@ export default function AdminOrderListPage() {
                         <thead>
                             <tr>
                                 <th>Order ID</th>
+                                <th>Client</th>
                                 <th>Date</th>
                                 <th>Total TTC</th>
                                 <th>Status</th>
@@ -118,22 +139,30 @@ export default function AdminOrderListPage() {
                         <tbody>
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center">Loading orders...</td>
+                                    <td colSpan="7" className="text-center">Loading orders...</td>
                                 </tr>
                             ) : filteredOrders.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center">No orders found.</td>
+                                    <td colSpan="7" className="text-center">No orders found.</td>
                                 </tr>
                             ) : (
                                 filteredOrders.map((order) => (
                                     <tr key={order.id}>
                                         <td className="font-medium">#{order.id}</td>
+                                        <td className="text-primary">{order.clientName || `Client #${order.clientId}`}</td>
                                         <td>{formatDate(order.createdAt)}</td>
                                         <td className="font-bold">{order.totalTTC?.toFixed(2)} DH</td>
                                         <td>
-                                            <span className={`status-badge ${getStatusColor(order.status)}`}>
-                                                {order.status}
-                                            </span>
+                                            <select
+                                                value={order.status}
+                                                onChange={(e) => handleStatusUpdate(order.id, e.target.value)}
+                                                className={`status-select ${getStatusColor(order.status)}`}
+                                            >
+                                                <option value="PENDING">Pending</option>
+                                                <option value="CONFIRMED">Confirmed</option>
+                                                <option value="CANCELED">Canceled</option>
+                                                <option value="REJECTED">Rejected</option>
+                                            </select>
                                         </td>
                                         <td>
                                             <span className={order.amountRemaining > 0 ? 'text-danger' : 'text-success'}>

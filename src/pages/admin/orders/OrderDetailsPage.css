@@ -2,6 +2,58 @@
     animation: fadeIn 0.3s ease-out;
 }
 
+.status-select {
+    width: 100%;
+    padding: 0.65rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    background-color: white;
+    transition: all 0.2s;
+}
+
+.status-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.status-select.pending {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+}
+
+.status-select.confirmed {
+    background: #d1fae5;
+    color: #065f46;
+    border-color: #6ee7b7;
+}
+
+.status-select.canceled,
+.status-select.rejected {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.status-select:disabled {
+    cursor: not-allowed;
+    background-color: #f8fafc;
+    color: #64748b;
+    border-color: #e2e8f0;
+}
+
+.text-xs {
+    font-size: 0.75rem;
+}
+
+.mt-2 {
+    margin-top: 0.5rem;
+}
+
 .status-display {
     display: flex;
     align-items: center;

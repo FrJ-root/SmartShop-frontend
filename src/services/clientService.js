@@ -31,8 +31,24 @@ export const clientService = {
         return response.data;
     },
 
+    block: async (id) => {
+        const response = await api.patch(`/clients/${id}/block`);
+        return response.data;
+    },
+
+    unblock: async (id) => {
+        const response = await api.patch(`/clients/${id}/unblock`);
+        return response.data;
+    },
+
     getOrderHistory: async (id) => {
         const response = await api.get(`/clients/${id}/orders`);
         return response.data;
+    },
+    getMe: async () => {
+        const response = await api.get('/clients/me');
+        return response.data;
     }
 };
+
+export default clientService;

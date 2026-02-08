@@ -33,7 +33,7 @@ export default function ProductFormPage() {
         try {
             setPageLoading(true);
             const response = await productService.getById(id);
-            const product = response.data;
+            const product = response;
             setFormData({
                 name: product.name,
                 unitPriceHT: product.unitPriceHT,

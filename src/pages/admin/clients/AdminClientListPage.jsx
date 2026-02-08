@@ -5,7 +5,6 @@ import Button from '../../../components/common/Button';
 import Card from '../../../components/common/Card';
 import {
     Users,
-    Mail,
     Trophy,
     ShoppingCart,
     DollarSign,
@@ -13,7 +12,9 @@ import {
     Trash2,
     Search,
     AlertCircle,
-    Loader2
+    Loader2,
+    Ban,
+    CheckCircle
 } from 'lucide-react';
 import './AdminClientListPage.css';
 
@@ -42,14 +43,39 @@ export default function AdminClientListPage() {
         }
     };
 
-    const handleDelete = async (id) => {
-        if (window.confirm('Are you sure you want to delete this client?')) {
-            try {
-                await clientService.delete(id);
-                setClients(clients.filter(client => client.id !== id));
-            } catch (err) {
-                alert('Failed to delete client');
+    const handleView = (id) => {
+        navigate(`/clients/${id}`);
+    };
+
+    const handleToggleBlock = async (client) => {
+        const isBlocked = client.status === 'BLOCKED';
+        try {
+            if (isBlocked) {
+                await clientService.unblock(client.id);
+            } else {
+                await clientService.block(client.id);
             }
+            // Reload the client list to reflect the status change
+            fetchClients();
+        } catch (err) {
+            console.error('Failed to toggle block status:', err);
+            alert(`Failed to ${isBlocked ? 'unblock' : 'block'} client. Please try again.`);
+        }
+    };
+
+    const handleDelete = async (id) => {
+        if (!window.confirm('Are you sure you want to delete this client? This action will archive the client.')) {
+            return;
+        }
+
+        try {
+            await clientService.delete(id);
+            // Reload the client list
+            fetchClients();
+        } catch (err) {
+            console.error('Failed to delete client:', err);
+            const errorMessage = err.response?.data?.message || err.message || 'Failed to delete client. Please try again.';
+            alert(errorMessage);
         }
     };
 
@@ -122,59 +148,74 @@ export default function AdminClientListPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {filteredClients.map(client => (
-                                    <tr key={client.id}>
-                                        <td>
-                                            <div className="client-name-cell">
-                                                <div className="client-avatar">
-                                                    {client.name?.[0]?.toUpperCase()}
+                                {filteredClients.map(client => {
+                                    const isBlocked = client.status === 'BLOCKED';
+                                    return (
+                                        <tr key={client.id} className={isBlocked ? 'row-blocked' : ''}>
+                                            <td>
+                                                <div className="client-name-cell">
+                                                    <div className={`client-avatar ${isBlocked ? 'avatar-blocked' : ''}`}>
+                                                        {client.name?.[0]?.toUpperCase()}
+                                                    </div>
+                                                    <div className="client-info-stack">
+                                                        <span className="font-medium">{client.name}</span>
+                                                        <span className="text-muted text-xs">{client.email}</span>
+                                                        {isBlocked && <span className="blocked-tag">Blocked</span>}
+                                                    </div>
                                                 </div>
-                                                <div className="client-info-stack">
-                                                    <span className="font-medium">{client.name}</span>
-                                                    <span className="text-muted text-xs">{client.email}</span>
+                                            </td>
+                                            <td>
+                                                <div className="tier-badge" style={{ backgroundColor: `${getTierColor(client.tier)}15`, color: getTierColor(client.tier) }}>
+                                                    <Trophy size={12} />
+                                                    <span>{client.tier || 'BRONZE'}</span>
                                                 </div>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div className="tier-badge" style={{ backgroundColor: `${getTierColor(client.tier)}15`, color: getTierColor(client.tier) }}>
-                                                <Trophy size={12} />
-                                                <span>{client.tier || 'BRONZE'}</span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div className="info-item">
-                                                <ShoppingCart size={14} />
-                                                <span>{client.totalOrders} Orders</span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div className="info-item highlight">
-                                                <DollarSign size={14} />
-                                                <span>{client.totalSpent?.toLocaleString() || '0'} DH</span>
-                                            </div>
-                                        </td>
-                                        <td className="text-right">
-                                            <div className="action-btns">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="btn-view"
-                                                    onClick={() => navigate(`/clients/${client.id}`)}
-                                                >
-                                                    <Eye size={16} />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="btn-delete"
-                                                    onClick={() => handleDelete(client.id)}
-                                                >
-                                                    <Trash2 size={16} />
-                                                </Button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
+                                            </td>
+                                            <td>
+                                                <div className="info-item">
+                                                    <ShoppingCart size={14} />
+                                                    <span>{client.totalOrders} Orders</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div className="info-item highlight">
+                                                    <DollarSign size={14} />
+                                                    <span>{client.totalSpent?.toLocaleString() || '0'} DH</span>
+                                                </div>
+                                            </td>
+                                            <td className="text-right">
+                                                <div className="action-btns">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="btn-view"
+                                                        onClick={() => handleView(client.id)}
+                                                        title="View Details"
+                                                    >
+                                                        <Eye size={16} />
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className={isBlocked ? 'btn-unblock' : 'btn-block'}
+                                                        onClick={() => handleToggleBlock(client)}
+                                                        title={isBlocked ? 'Unblock Client' : 'Block Client'}
+                                                    >
+                                                        {isBlocked ? <CheckCircle size={16} /> : <Ban size={16} />}
+                                                    </Button>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="btn-delete"
+                                                        onClick={() => handleDelete(client.id)}
+                                                        title="Delete Client"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </Button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>

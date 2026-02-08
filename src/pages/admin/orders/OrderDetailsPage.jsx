@@ -29,8 +29,8 @@ export default function OrderDetailsPage() {
                 orderService.getById(id),
                 paymentService.getPaymentsByOrder(id)
             ]);
-            setOrder(orderRes.data);
-            setPayments(paymentsRes.data);
+            setOrder(orderRes);
+            setPayments(paymentsRes);
         } catch (err) {
             console.error('Failed to load order details', err);
             setError('Failed to load order details. Please try again.');
@@ -40,14 +40,21 @@ export default function OrderDetailsPage() {
     };
 
     const handleStatusUpdate = async (newStatus) => {
-        if (!window.confirm(`Are you sure you want to mark this order as ${newStatus}?`)) return;
+        if (newStatus === order.status) return;
+
+        if (newStatus === 'CONFIRMED' && order.amountRemaining > 0) {
+            alert(`Order must be fully paid to confirm. Remaining: ${order.amountRemaining.toFixed(2)} DH`);
+            return;
+        }
+
+        if (!window.confirm(`Are you sure you want to change order #${id} status to ${newStatus}?`)) return;
 
         try {
             await orderService.updateStatus(id, newStatus);
             loadOrderData(); // Reload to reflect changes
         } catch (err) {
             console.error('Failed to update status', err);
-            alert('Failed to update order status.');
+            alert(err.response?.data?.message || 'Failed to update order status.');
         }
     };
 
@@ -109,36 +116,56 @@ export default function OrderDetailsPage() {
                                 <thead>
                                     <tr>
                                         <th>Product</th>
-                                        <th className="text-right">Price</th>
+                                        <th className="text-right">Price HT</th>
                                         <th className="text-right">Qty</th>
-                                        <th className="text-right">Total</th>
+                                        <th className="text-right">Subtotal</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {order.orderLines?.map((line, index) => (
+                                    {order.items?.map((item, index) => (
                                         <tr key={index}>
-                                            <td>{line.productName || 'Product ID: ' + line.productId}</td>
-                                            <td className="text-right">{line.price?.toFixed(2)} DH</td>
-                                            <td className="text-right">{line.quantity}</td>
-                                            <td className="text-right">{(line.price * line.quantity).toFixed(2)} DH</td>
+                                            <td>{item.productName || `Product #${item.productId}`}</td>
+                                            <td className="text-right">{item.unitPrice?.toFixed(2)} DH</td>
+                                            <td className="text-right">{item.quantity}</td>
+                                            <td className="text-right">{item.lineTotal?.toFixed(2)} DH</td>
                                         </tr>
                                     ))}
                                 </tbody>
-                                <tfoot>
-                                    <tr>
-                                        <td colSpan="3" className="text-right font-bold">Total TTC:</td>
-                                        <td className="text-right font-bold">{order.totalTTC?.toFixed(2)} DH</td>
-                                    </tr>
-                                    <tr>
-                                        <td colSpan="3" className="text-right text-success">Paid:</td>
-                                        <td className="text-right text-success">{order.amountPaid?.toFixed(2)} DH</td>
-                                    </tr>
-                                    <tr>
-                                        <td colSpan="3" className="text-right text-danger">Remaining:</td>
-                                        <td className="text-right text-danger">{order.amountRemaining?.toFixed(2)} DH</td>
-                                    </tr>
-                                </tfoot>
                             </table>
+                        </div>
+
+                        <div className="amount-breakdown">
+                            <div className="breakdown-row">
+                                <span>Sous-total HT:</span>
+                                <span className="amount">{order.subTotalHT?.toFixed(2)} DH</span>
+                            </div>
+                            {order.discountAmount > 0 && (
+                                <div className="breakdown-row text-success">
+                                    <span>Remise:</span>
+                                    <span>-{order.discountAmount?.toFixed(2)} DH</span>
+                                </div>
+                            )}
+                            <div className="breakdown-row">
+                                <span>HT après remise:</span>
+                                <span className="amount">{(order.subTotalHT - (order.discountAmount || 0)).toFixed(2)} DH</span>
+                            </div>
+                            <div className="breakdown-row">
+                                <span>TVA (20%):</span>
+                                <span>+{order.taxAmount?.toFixed(2)} DH</span>
+                            </div>
+                            <hr className="breakdown-divider" />
+                            <div className="breakdown-row total-row">
+                                <span>Total TTC:</span>
+                                <span className="total-amount">{order.totalTTC?.toFixed(2)} DH</span>
+                            </div>
+                            <div className="breakdown-row text-success">
+                                <span>Payé:</span>
+                                <span>{(order.totalTTC - order.amountRemaining)?.toFixed(2)} DH</span>
+                            </div>
+                            <div className="breakdown-row text-danger">
+                                <span className="font-bold">Reste à payer:</span>
+                                <span className="font-bold">{order.amountRemaining?.toFixed(2)} DH</span>
+                            </div>
                         </div>
                     </Card>
 
@@ -190,37 +217,22 @@ export default function OrderDetailsPage() {
 
                     <Card title="Actions" icon={<DollarSign size={20} />}>
                         <div className="action-section">
-                            <h3>Update Status</h3>
-                            <div className="status-buttons">
-                                {order.status === 'PENDING' && (
-                                    <>
-                                        <Button
-                                            variant="primary"
-                                            size="sm"
-                                            onClick={() => handleStatusUpdate('CONFIRMED')}
-                                        >
-                                            Confirm
-                                        </Button>
-                                        <Button
-                                            variant="danger"
-                                            size="sm"
-                                            onClick={() => handleStatusUpdate('REJECTED')}
-                                        >
-                                            Reject
-                                        </Button>
-                                    </>
-                                )}
-                                {order.status === 'CONFIRMED' && (
-                                    <Button
-                                        variant="danger"
-                                        size="sm"
-                                        onClick={() => handleStatusUpdate('CANCELED')}
-                                    >
-                                        Cancel Order
-                                    </Button>
-                                )}
-                                {['CANCELED', 'REJECTED'].includes(order.status) && (
-                                    <p className="text-muted text-sm">No actions available for {order.status} orders.</p>
+                            <h3>Order Status</h3>
+                            <div className="status-toggle-wrapper">
+                                <select
+                                    value={order.status}
+                                    onChange={(e) => handleStatusUpdate(e.target.value)}
+                                    className={`status-select ${order.status.toLowerCase()}`}
+                                >
+                                    <option value="PENDING">Pending</option>
+                                    <option value="CONFIRMED">Confirmed</option>
+                                    <option value="CANCELED">Canceled</option>
+                                    <option value="REJECTED">Rejected</option>
+                                </select>
+                                {order.status === 'PENDING' && order.amountRemaining > 0 && (
+                                    <p className="text-warning text-xs mt-2">
+                                        ⚠ Fully pay the order to enable confirmation.
+                                    </p>
                                 )}
                             </div>
                         </div>

@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../state/AuthContext';
+import { useCart } from '../../state/CartContext';
 import {
     LayoutDashboard,
     Package,
@@ -16,6 +17,7 @@ import { useState } from 'react';
 
 export default function Sidebar() {
     const { user, logout, isAdmin } = useAuth();
+    const { getCartItemCount } = useCart();
     const location = useLocation();
     const [collapsed, setCollapsed] = useState(false);
 
@@ -25,13 +27,19 @@ export default function Sidebar() {
 
     const navItems = [
         { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { path: '/orders', label: 'Orders', icon: ShoppingCart },
     ];
 
     if (isAdmin()) {
-        navItems.splice(1, 0,
+        navItems.push(
             { path: '/products', label: 'Inventory', icon: Package },
+            { path: '/orders', label: 'Orders', icon: ShoppingCart },
             { path: '/clients', label: 'Clients', icon: Users }
+        );
+    } else {
+        navItems.push(
+            { path: '/client/catalog', label: 'Catalogue', icon: Package },
+            { path: '/client/cart', label: 'Panier', icon: ShoppingCart, badge: getCartItemCount() },
+            { path: '/client/orders', label: 'Mes Commandes', icon: ShoppingCart }
         );
     }
 
@@ -57,6 +65,9 @@ export default function Sidebar() {
                     >
                         <item.icon size={20} />
                         {!collapsed && <span>{item.label}</span>}
+                        {item.badge > 0 && (
+                            <span className={`nav-badge ${collapsed ? 'collapsed' : ''}`}>{item.badge}</span>
+                        )}
                     </Link>
                 ))}
             </nav>

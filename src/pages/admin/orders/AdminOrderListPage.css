@@ -54,6 +54,44 @@
 }
 
 .status-badge.secondary {
-    background-color: rgba(107, 114, 128, 0.1);
-    color: var(--text-secondary);
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.status-select {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.status-select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.status-select.warning {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
+}
+
+.status-select.success {
+    background: #d1fae5;
+    color: #065f46;
+    border-color: #6ee7b7;
+}
+
+.status-select.danger {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fecaca;
+}
+
+.status-select:disabled {
+    cursor: not-allowed;
+    opacity: 0.8;
 }

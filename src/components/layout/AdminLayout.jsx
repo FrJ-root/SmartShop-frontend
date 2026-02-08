@@ -16,7 +16,7 @@ export default function AdminLayout() {
             <Sidebar />
             <div className="admin-content-wrapper">
                 <header className="admin-header">
-                    <h2 className="page-title">Management Console</h2>
+                    <h2 className="page-title">{user?.role === 'ADMIN' ? 'Console de Gestion' : 'Espace Client'}</h2>
                     <div className="header-actions">
                         <button className="icon-btn">
                             <Bell size={20} />

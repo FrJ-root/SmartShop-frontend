@@ -33,7 +33,7 @@ export default function AdminProductListPage() {
             setLoading(true);
             const response = await productService.getAll(page, 10, debouncedSearch);
             // Verify structure of response data based on Spring Page interface
-            const data = response.data;
+            const data = response;
             setProducts(data.content || []);
             setTotalPages(data.totalPages || 0);
         } catch (err) {
